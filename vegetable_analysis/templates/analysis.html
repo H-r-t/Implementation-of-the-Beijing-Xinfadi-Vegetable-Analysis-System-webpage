@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2><i class="fas fa-chart-bar"></i> 蔬菜数据分析</h2>
+
+<div class="row mt-4">
+
+<div class="col-md-6">
+<div class="card">
+<div class="card-header">蔬菜种类分布</div>
+<div class="card-body">
+<div id="waterChart" style="height:350px"></div>
+</div>
+</div>
+</div>
+
+<div class="col-md-6">
+<div class="card">
+
+<div class="card-header">
+每日蔬菜价格分布
+<select id="avgDate"></select>
+</div>
+
+<div class="card-body">
+<div id="avgChart" style="height:350px"></div>
+</div>
+
+</div>
+</div>
+
+</div>
+
+
+<div class="row mt-4">
+
+<div class="col-md-6">
+<div class="card">
+
+<div class="card-header">
+每日价格前5
+<select id="topDate"></select>
+</div>
+
+<div class="card-body">
+<div id="topChart" style="height:350px"></div>
+</div>
+
+</div>
+</div>
+
+<div class="col-md-6">
+<div class="card">
+
+<div class="card-header">
+每日价格后5
+<select id="bottomDate"></select>
+</div>
+
+<div class="card-body">
+<div id="bottomChart" style="height:350px"></div>
+</div>
+
+</div>
+</div>
+
+</div>
+
+
+<div class="row mt-4">
+
+<div class="col-md-12">
+
+<div class="card">
+
+<div class="card-header">
+蔬菜年度价格趋势
+<select id="vegSelect"></select>
+<select id="yearSelect"></select>
+</div>
+
+<div class="card-body">
+<div id="trendChart" style="height:400px"></div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+{% endblock %}
+
+
+
+{% block scripts %}
+
+<script>
+
+fetch('/api/analysis/results')
+
+.then(res=>res.json())
+
+.then(data=>{
+
+// ======================
+// 饼图
+// ======================
+
+const waterChart = echarts.init(
+document.getElementById('waterChart')
+)
+
+waterChart.setOption({
+
+tooltip:{},
+
+series:[{
+
+type:'pie',
+
+radius:'60%',
+
+data:data.water_type_distribution
+
+}]
+
+})
+
+
+// ======================
+// 日期下拉
+// ======================
+
+const avgDate=document.getElementById("avgDate")
+const topDate=document.getElementById("topDate")
+const bottomDate=document.getElementById("bottomDate")
+
+data.date_list.forEach(d=>{
+
+avgDate.innerHTML+=`<option>${d}</option>`
+topDate.innerHTML+=`<option>${d}</option>`
+bottomDate.innerHTML+=`<option>${d}</option>`
+
+})
+
+
+// 默认最新日期
+
+avgDate.value=data.date_list[data.date_list.length-1]
+topDate.value=data.date_list[data.date_list.length-1]
+bottomDate.value=data.date_list[data.date_list.length-1]
+
+
+// ======================
+// 每日价格分布
+// ======================
+
+const avgChart=echarts.init(
+document.getElementById("avgChart")
+)
+
+function updateAvg(){
+
+const date=avgDate.value
+
+const list=data.daily_price.filter(
+i=>i.date==date
+)
+
+avgChart.setOption({
+
+tooltip:{},
+
+xAxis:{
+type:'category',
+data:list.map(i=>i.name)
+},
+
+yAxis:{
+type:'value'
+},
+
+series:[{
+
+type:'bar',
+
+data:list.map(i=>i.price)
+
+}]
+
+})
+
+}
+
+avgDate.onchange=updateAvg
+
+updateAvg()
+
+
+// ======================
+// 前5漏斗
+// ======================
+
+const topChart=echarts.init(
+document.getElementById("topChart")
+)
+
+function updateTop(){
+
+const date=topDate.value
+
+const list=data.daily_top5.filter(
+i=>i.date==date
+)
+
+topChart.setOption({
+
+tooltip:{},
+
+series:[{
+
+type:'funnel',
+
+data:list.map(i=>({
+
+name:i.name,
+value:i.price
+
+}))
+
+}]
+
+})
+
+}
+
+topDate.onchange=updateTop
+
+updateTop()
+
+
+// ======================
+// 后5漏斗
+// ======================
+
+const bottomChart=echarts.init(
+document.getElementById("bottomChart")
+)
+
+function updateBottom(){
+
+const date=bottomDate.value
+
+const list=data.daily_bottom5.filter(
+i=>i.date==date
+)
+
+bottomChart.setOption({
+
+tooltip:{},
+
+series:[{
+
+type:'funnel',
+
+data:list.map(i=>({
+
+name:i.name,
+value:i.price
+
+}))
+
+}]
+
+})
+
+}
+
+bottomDate.onchange=updateBottom
+
+updateBottom()
+
+
+// ======================
+// 趋势
+// ======================
+
+const vegSelect=document.getElementById("vegSelect")
+const yearSelect=document.getElementById("yearSelect")
+
+data.vegetable_list.forEach(v=>{
+vegSelect.innerHTML+=`<option>${v}</option>`
+})
+
+data.year_list.forEach(y=>{
+yearSelect.innerHTML+=`<option>${y}</option>`
+})
+
+const trendChart=echarts.init(
+document.getElementById("trendChart")
+)
+
+function updateTrend(){
+
+const veg=vegSelect.value
+const year=parseInt(yearSelect.value)
+
+const item=data.vegetable_trend.find(
+i=>i.name==veg && i.year==year
+)
+
+if(!item) return
+
+trendChart.setOption({
+
+tooltip:{trigger:'axis'},
+
+xAxis:{
+type:'category',
+data:item.dates
+},
+
+yAxis:{
+type:'value'
+},
+
+series:[{
+
+type:'line',
+smooth:true,
+data:item.prices
+
+}]
+
+})
+
+}
+
+vegSelect.onchange=updateTrend
+yearSelect.onchange=updateTrend
+
+updateTrend()
+
+})
+
+</script>
+
+{% endblock %}

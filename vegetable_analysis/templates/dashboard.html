@@ -1,0 +1,223 @@
+<!--
+数据展示页面
+-->
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="row mb-3">
+<div class="col-md-12">
+<div class="card">
+
+<div class="card-header bg-success text-white">
+<h5 class="mb-0">
+<i class="fas fa-table"></i> 蔬菜数据列表
+</h5>
+</div>
+
+<div class="card-body">
+
+<div class="row mb-3">
+
+<div class="col-md-4">
+<input type="text"
+class="form-control"
+id="searchInput"
+placeholder="搜索蔬菜名称...">
+</div>
+
+<div class="col-md-2">
+<button class="btn btn-success" onclick="loadData()">搜索</button>
+</div>
+
+<div class="col-md-3">
+
+</div>
+
+</div>
+</div>
+
+<div class="table-responsive">
+
+<table class="table table-striped table-hover">
+
+<thead>
+<tr>
+<th>ID</th>
+<th>品名</th>
+<th>一级分类</th>
+<th>二级分类</th>
+<th>最低价</th>
+<th>平均价</th>
+<th>最高价</th>
+<th>单位</th>
+<th>发布日期</th>
+</tr>
+</thead>
+
+<tbody id="dataTableBody"></tbody>
+
+</table>
+
+
+</div>
+
+<nav>
+<ul class="pagination justify-content-center" id="pagination"></ul>
+</nav>
+
+</div>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+let currentPage = 1;
+
+function loadData(){
+
+const search=document.getElementById('searchInput').value;
+
+fetch(`/api/vegetable-data?page=${currentPage}&name=${search}`)
+
+.then(response=>response.json())
+
+.then(data=>{
+
+renderTable(data.items);
+
+renderPagination(data);
+
+});
+
+}
+
+function renderTable(items){
+
+const tbody=document.getElementById('dataTableBody');
+
+tbody.innerHTML='';
+
+items.forEach(item=>{
+
+const row=`
+<tr>
+<td>${item.id}</td>
+<td>${item.name}</td>
+<td>${item.level1 || '-'}</td>
+<td>${item.level2 || '-'}</td>
+<td>￥${item.min_price}</td>
+<td>￥${item.avg_price}</td>
+<td>￥${item.max_price}</td>
+<td>${item.unit || '斤'}</td>
+<td>${item.date || '-'}</td>
+</tr>
+`;
+
+tbody.innerHTML+=row;
+
+});
+
+}
+
+function renderPagination(pagination) {
+    const paginationEl = document.getElementById('pagination');
+    paginationEl.innerHTML = '';
+
+    // 上一页
+    const prevLi = document.createElement('li');
+    prevLi.className = `page-item ${pagination.page === 1 ? 'disabled' : ''}`;
+    prevLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${pagination.page - 1})">上一页</a>`;
+    paginationEl.appendChild(prevLi);
+
+    // 修改这里：页码显示逻辑
+    const totalPages = pagination.pages;
+    const current = pagination.page;
+
+    // 总是显示第1页
+    addPageLink(1, current);
+
+    if (totalPages > 7) {
+        if (current <= 4) {
+            // 当前页靠左：显示1 2 3 4 5 ... 最后一页
+            for (let i = 2; i <= 5; i++) addPageLink(i, current);
+            addEllipsis();
+            addPageLink(totalPages, current);
+        }
+        else if (current >= totalPages - 3) {
+            // 当前页靠右：显示1 ... 倒数第4 倒数第3 倒数第2 倒数第1
+            addEllipsis();
+            for (let i = totalPages - 4; i <= totalPages; i++) addPageLink(i, current);
+        }
+        else {
+            // 当前页在中间：显示1 ... 当前页-1 当前页 当前页+1 ... 最后一页
+            addEllipsis();
+            for (let i = current - 1; i <= current + 1; i++) addPageLink(i, current);
+            addEllipsis();
+            addPageLink(totalPages, current);
+        }
+    } else {
+        // 总页数小于等于7，全部显示
+        for (let i = 2; i <= totalPages; i++) addPageLink(i, current);
+    }
+
+    // 下一页
+    const nextLi = document.createElement('li');
+    nextLi.className = `page-item ${pagination.page === totalPages ? 'disabled' : ''}`;
+    nextLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${pagination.page + 1})">下一页</a>`;
+    paginationEl.appendChild(nextLi);
+
+    // 添加跳转输入框（图3的样子）
+    const gotoLi = document.createElement('li');
+    gotoLi.className = 'page-item';
+    gotoLi.innerHTML = `
+        <div style="display: flex; margin-left: 10px;">
+            <input type="text" id="gotoPage" value="${current}" style="width: 50px; text-align: center; border: 1px solid #dee2e6; border-radius: 4px 0 0 4px;">
+            <button onclick="gotoPage()" style="background: #28a745; color: white; border: none; padding: 0 10px; border-radius: 0 4px 4px 0; cursor: pointer;">跳转</button>
+        </div>
+    `;
+    paginationEl.appendChild(gotoLi);
+
+    // 辅助函数：添加页码
+    function addPageLink(pageNum, currentPage) {
+        const li = document.createElement('li');
+        li.className = `page-item ${pageNum === currentPage ? 'active' : ''}`;
+        li.innerHTML = `<a class="page-link" href="#" onclick="changePage(${pageNum})">${pageNum}</a>`;
+        paginationEl.appendChild(li);
+    }
+
+    // 辅助函数：添加省略号
+    function addEllipsis() {
+        const li = document.createElement('li');
+        li.className = 'page-item disabled';
+        li.innerHTML = `<span class="page-link">...</span>`;
+        paginationEl.appendChild(li);
+    }
+}
+
+// 添加跳转函数
+function gotoPage() {
+    const page = document.getElementById('gotoPage').value;
+    const pageNum = parseInt(page);
+    if (pageNum > 0) {
+        changePage(pageNum);
+    }
+}
+
+function changePage(page){
+
+currentPage=page;
+
+loadData();
+
+}
+
+loadData();
+
+</script>
+
+{% endblock %}

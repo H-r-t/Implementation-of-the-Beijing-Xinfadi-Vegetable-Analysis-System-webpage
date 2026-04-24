@@ -1,0 +1,76 @@
+<!--
+用户登录页面
+-->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>用户登录</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(135deg,#4CAF50,#81C784);
+font-family:Arial;
+}
+
+.login-card{
+width:380px;
+padding:40px;
+border-radius:10px;
+background:white;
+box-shadow:0 8px 20px rgba(0,0,0,0.2);
+}
+
+.title{
+text-align:center;
+margin-bottom:25px;
+font-weight:bold;
+color:#2e7d32;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="login-card">
+
+<h3 class="title">蔬菜数据分析系统</h3>
+
+<h5 class="text-center mb-4">用户登录</h5>
+
+<form method="post">
+
+<div class="mb-3">
+<label class="form-label">用户名</label>
+<input type="text" class="form-control" name="username" required>
+</div>
+
+<div class="mb-3">
+<label class="form-label">密码</label>
+<input type="password" class="form-control" name="password" required>
+</div>
+
+<div class="d-grid">
+<button type="submit" class="btn btn-success">登录</button>
+</div>
+
+</form>
+
+<div class="text-center mt-3">
+没有账号？
+<a href="{{ url_for('auth.register') }}">立即注册</a>
+</div>
+
+</div>
+
+</body>
+</html>
